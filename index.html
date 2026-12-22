@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little by Little — Habit Tracker</title>
+<style>
+:root{--bg:#f7f4ef;--paper:#fffdf9;--ink:#292820;--muted:#858174;--line:#e9e3d9;--sage:#a9b49b;--sage-dark:#64745d;--peach:#e9b9a5;--lav:#c9bfdc;--gold:#e7cc8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:36px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:30px}
+.brand{font-family:Georgia,serif;font-size:22px;letter-spacing:.2px}.date{font-size:12px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase}
+h1{font:normal clamp(34px,5vw,52px)/1.08 Georgia,serif;margin:8px 0 10px;letter-spacing:-1.4px}.sub{color:var(--muted);margin:0 0 26px}
+.summary{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin:22px 0 28px}
+.panel,.habit-card{background:var(--paper);border:1px solid var(--line);border-radius:17px}
+.panel{padding:18px 20px}.panel small{color:var(--muted);display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.1px}.big{font:30px Georgia,serif;margin-top:6px}.progress{height:7px;background:#eee9e1;border-radius:20px;margin-top:12px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:var(--sage-dark);border-radius:20px;transition:width .25s}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:30px 0 12px}.section-head h2{font:normal 23px Georgia,serif;margin:0}.section-head span{font-size:12px;color:var(--muted)}
+.habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.habit-card{display:flex;align-items:center;gap:13px;padding:14px 15px;transition:.2s}.habit-card.done{background:#f0f2eb;border-color:#dce3d5}.emoji{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#f2eee6;font-size:19px;flex:none}.habit-card.done .emoji{background:#e2e9dc}
+.habit-info{flex:1;min-width:0}.habit-name{font-weight:600;font-size:14px}.habit-note{font-size:12px;color:var(--muted);margin-top:2px}
+.check{width:27px;height:27px;border-radius:50%;border:1.5px solid #d4cec2;background:transparent;color:white;cursor:pointer;font-size:15px;flex:none}.done .check{background:var(--sage-dark);border-color:var(--sage-dark)}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:12px}.btn:hover{border-color:var(--sage-dark)}
+.note{margin-top:28px;padding:18px 20px;background:#f0ece4;border-radius:16px;color:#6f6a5e;font:italic 17px Georgia,serif;text-align:center}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}
+@media(max-width:650px){.summary{grid-template-columns:1fr 1fr}.summary .panel:first-child{grid-column:1/-1}.habits{grid-template-columns:1fr}.wrap{padding:25px 16px 45px}.top{margin-bottom:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">little by little <span style="color:var(--sage-dark)">✳</span></div><div class="date" id="date"></div></div>
+  <h1>Build a life you<br>love living.</h1>
+  <p class="sub">A gentle check-in. Progress over perfection.</p>
+  <div class="summary">
+    <div class="panel"><small>Today's progress</small><div class="big"><span id="count">0</span> <span style="color:var(--muted);font-size:19px">/ <span id="total">6</span> habits</span></div><div class="progress"><span id="bar"></span></div></div>
+    <div class="panel"><small>Completion</small><div class="big" id="percent">0%</div><div style="font-size:12px;color:var(--muted)">One step at a time</div></div>
+    <div class="panel"><small>Today's vibe</small><div class="big" id="vibe">Fresh start</div><div style="font-size:12px;color:var(--muted)">Show up for yourself</div></div>
+  </div>
+  <div class="section-head"><h2>Your daily habits</h2><span>Tap the circle when it's done</span></div>
+  <div class="habits" id="habits"></div>
+  <div class="bottom"><button class="btn" id="reset">Reset today</button><button class="btn" id="add">＋ Add a habit</button></div>
+  <div class="note" id="quote">You don't have to do everything. Just return to what matters.</div>
+  <footer>Your check-ins stay saved in this browser on this device.</footer>
+</div>
+<script>
+const defaults=[
+ {name:"Read 45 pages of Percy Jackson",note:"Keep going with your book ⚡",emoji:"📖"},
+ {name:"Eat 3 meals",note:"Breakfast, lunch, and dinner",emoji:"🍓"},
+ {name:"Breakfast: 3 eggs + cheese",note:"A filling breakfast to start the day",emoji:"🍳"},
+ {name:"Drink 5 bottles of water",note:"Five bottles throughout the day",emoji:"💧"},
+ {name:"Learn flags + capitals",note:"Work toward learning every country's flag and capital",emoji:"🌍"},
+ {name:"Learn Japanese",note:"Practice vocabulary, reading, or speaking",emoji:"🇯🇵"}
+];
+const key="littleByLittleHabits_v2";
+let habits=JSON.parse(localStorage.getItem(key+"list")||"null")||defaults;
+let checks=JSON.parse(localStorage.getItem(key+"checks")||"{}");
+const today=()=>new Date().toLocaleDateString("en-CA");
+function save(){localStorage.setItem(key+"list",JSON.stringify(habits));localStorage.setItem(key+"checks",JSON.stringify(checks))}
+function render(){
+ const day=today(), done=checks[day]||[];
+ document.getElementById("date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+ document.getElementById("total").textContent=habits.length;
+ document.getElementById("count").textContent=done.length;
+ const pct=habits.length?Math.round(done.length/habits.length*100):0;
+ document.getElementById("percent").textContent=pct+"%";
+ document.getElementById("bar").style.width=pct+"%";
+ document.getElementById("vibe").textContent=pct===100?"You did it!":pct>=60?"In your flow":pct>0?"Getting there":"Fresh start";
+ const root=document.getElementById("habits");root.innerHTML="";
+ habits.forEach((h,i)=>{
+  const isDone=done.includes(i),card=document.createElement("div");card.className="habit-card"+(isDone?" done":"");
+  card.innerHTML=`<div class="emoji">${h.emoji||"✨"}</div><div class="habit-info"><div class="habit-name"></div><div class="habit-note"></div></div><button class="check" aria-label="Toggle habit">${isDone?"✓":""}</button>`;
+  card.querySelector(".habit-name").textContent=h.name;card.querySelector(".habit-note").textContent=h.note||"";
+  card.querySelector("button").addEventListener("click",()=>{let a=checks[day]||[];checks[day]=isDone?a.filter(x=>x!==i):[...a,i];save();render()});
+  root.appendChild(card);
+ });
+}
+document.getElementById("reset").onclick=()=>{if(confirm("Reset today's check-ins?")){checks[today()]=[];save();render()}};
+document.getElementById("add").onclick=()=>{const name=prompt("What's one habit you'd like to add?");if(name&&name.trim()){habits.push({name:name.trim(),note:"Make it your own",emoji:"✨"});save();render()}};
+render();
+</script>
+</body>
+</html>
